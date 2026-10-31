@@ -807,11 +807,30 @@
 
   // ---- Map ----------------------------------------------------------
 
+  // With a zone set, its zoned schools carry their levels as letters and
+  // the rest of the district steps back.
+  var LETTER = { es: 'E', ms: 'M', hs: 'H' };
+
+  function zonedLetters() {
+    var zoned = {};
+    (groups || []).forEach(function (g) {
+      g.rows.concat(g.again).forEach(function (r) {
+        zoned[r.dbn] = (zoned[r.dbn] || '') + LETTER[g.level];
+      });
+    });
+    return zoned;
+  }
+
   function geojson(list) {
+    var zoned = zonedLetters();
+    var any = Object.keys(zoned).length > 0;
     return {
       type: 'FeatureCollection',
       features: list.filter(function (r) { return r.lat != null; }).map(function (r) {
-        return { type: 'Feature', properties: { dbn: r.dbn },
+        var props = { dbn: r.dbn };
+        if (zoned[r.dbn]) props.zoned = zoned[r.dbn];
+        else if (any) props.dim = true;
+        return { type: 'Feature', properties: props,
                  geometry: { type: 'Point', coordinates: [r.lon, r.lat] } };
       })
     };
@@ -823,7 +842,7 @@
     if (hovered === dbn) return;
     hovered = dbn;
     var r = dbn && dbn !== selected && byDbn[dbn];
-    SFMap.focus(map, r && r.lat != null ? [r.lon, r.lat] : null, 'hover');
+    SFMap.focus(map, r && r.lat != null ? [r.lon, r.lat] : null, 'hover', r && zonedLetters()[r.dbn]);
     document.querySelectorAll('.school-row.is-hover').forEach(function (c) {
       c.classList.remove('is-hover');
     });
@@ -839,7 +858,7 @@
   function showOnMap(map, dbn, move, zoom) {
     var r = dbn && byDbn[dbn];
     var at = r && r.lat != null ? [r.lon, r.lat] : null;
-    SFMap.focus(map, at, 'select');
+    SFMap.focus(map, at, 'select', dbn && zonedLetters()[dbn]);
     SFMap.focus(map, null, 'hover');
     hovered = null;
     if (!at || !move) return;
@@ -913,7 +932,10 @@
 
         popup = new maplibregl.Popup({ closeButton: true, maxWidth: '20rem', offset: 12 });
         map.on('click', function (ev) {
-          var features = map.queryRenderedFeatures(ev.point, { layers: ['schools'] });
+          // A zoned school is drawn twice, so each school counts once.
+          var seen = {};
+          var features = map.queryRenderedFeatures(ev.point, { layers: ['schools-zoned', 'schools'] })
+            .filter(function (f) { return !seen[f.properties.dbn] && (seen[f.properties.dbn] = true); });
           if (!features.length) {
             if (wide.matches && selected) select(null, 'map');
             showSpot(map, ev.lngLat);
@@ -929,13 +951,15 @@
           popup.setLngLat(features[0].geometry.coordinates)
             .setDOMContent(popupBody(hits)).addTo(map);
         });
-        map.on('mousemove', 'schools', function (ev) {
-          map.getCanvas().style.cursor = 'pointer';
-          setHover(map, ev.features[0].properties.dbn);
-        });
-        map.on('mouseleave', 'schools', function () {
-          map.getCanvas().style.cursor = '';
-          setHover(map, null);
+        ['schools', 'schools-zoned'].forEach(function (layer) {
+          map.on('mousemove', layer, function (ev) {
+            map.getCanvas().style.cursor = 'pointer';
+            setHover(map, ev.features[0].properties.dbn);
+          });
+          map.on('mouseleave', layer, function () {
+            map.getCanvas().style.cursor = '';
+            setHover(map, null);
+          });
         });
 
         var list = document.getElementById('school-list');
@@ -1028,7 +1052,8 @@
       var placed = drawPin(map, state);
       var drawn = {};
       got[1].features.forEach(function (f) { drawn[f.properties.level] = true; });
-      var key = [placed && (placed.kind === 'spot' ? 'Pin: chosen spot' : 'Pin: address'),
+      var key = [placed && (placed.kind === 'spot' ? 'Pin: chosen spot' : 'House: address'),
+                 groups && zonedRows(groups).length && 'Large dots: zoned schools',
                  drawn.es && 'Shaded: elementary zone', drawn.ms && 'Dashed: middle',
                  drawn.hs && 'Dotted: high'].filter(Boolean).join(' · ');
       mapNote(key || (got[0].features.length ? 'Thin green lines are elementary zones'
@@ -1039,12 +1064,20 @@
 
   // The address or spot that set the zone. The pin wears the site's ink and
   // the white halo of the school points, so it belongs to the same map but
-  // never reads as a school. It shows only for the zone it set.
-  var PIN_SVG = '<svg viewBox="0 0 28 38" width="28" height="38" aria-hidden="true">' +
-    '<path d="M14 36.5c-1.2-4.6-12.5-13.2-12.5-22.3a12.5 12.5 0 0 1 25 0c0 9.1-11.3 17.7-12.5 22.3z" ' +
-    'fill="#15181b" stroke="#fff" stroke-width="2"/>' +
-    '<circle cx="14" cy="14.2" r="4.6" fill="#fff"/></svg>';
+  // never reads as a school. An address carries a house; a spot picked on
+  // the map, which may be anywhere, carries a plain dot. It shows only for
+  // the zone it set.
+  var PIN_MARK = {
+    address: '<path d="M14 8.3 8.2 13h1.7v6.3h8.2V13h1.7zM12.8 19.3v-3.7h2.4v3.7z" fill="#fff" fill-rule="evenodd"/>',
+    spot: '<circle cx="14" cy="14.2" r="4.6" fill="#fff"/>'
+  };
+  function pinSvg(kind) {
+    return '<svg viewBox="0 0 28 38" width="28" height="38" aria-hidden="true">' +
+      '<path d="M14 36.5c-1.2-4.6-12.5-13.2-12.5-22.3a12.5 12.5 0 0 1 25 0c0 9.1-11.3 17.7-12.5 22.3z" ' +
+      'fill="#15181b" stroke="#fff" stroke-width="2"/>' + (PIN_MARK[kind] || PIN_MARK.spot) + '</svg>';
+  }
   var pinMarker = null;
+  var pinKind = null;
 
   function drawPin(map, state) {
     var p = state.zone ? SFFinder.pin.get(state.zone) : null;
@@ -1053,9 +1086,11 @@
       if (pinMarker) { pinMarker.remove(); pinMarker = null; }
       return null;
     }
+    if (pinMarker && pinKind !== p.kind) { pinMarker.remove(); pinMarker = null; }
     if (!pinMarker) {
-      var el = SF.el('div', { class: 'map-pin', html: PIN_SVG });
+      var el = SF.el('div', { class: 'map-pin', html: pinSvg(p.kind) });
       pinMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' });
+      pinKind = p.kind;
     }
     pinMarker.setLngLat([p.lon, p.lat]).addTo(map);
     return p;

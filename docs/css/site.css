@@ -590,6 +590,7 @@ a.pill.pill-go:hover { background: var(--accent-ink); color: var(--on-accent); }
 .map-attrib a { color: inherit; }
 
 /* The school in focus. It grows in from nothing and settles. */
+.map-marker { pointer-events: none; }
 .map-focus {
   width: 22px; height: 22px; border-radius: 50%; pointer-events: none;
   background: var(--accent); border: 3px solid #fff;
@@ -599,6 +600,13 @@ a.pill.pill-go:hover { background: var(--accent-ink); color: var(--on-accent); }
 }
 .map-focus.is-on { opacity: 1; transform: scale(1); }
 
+/* A zoned school keeps its letters when chosen or previewed. */
+.map-focus.has-label {
+  display: grid; place-items: center; width: 26px; height: 26px;
+  background: #0d4b38; color: #fff; font: 700 11px/1 var(--sans);
+  box-shadow: 0 0 0 6px rgba(13, 75, 56, .2), 0 2px 6px rgba(20, 22, 28, .25);
+}
+
 /* A hover preview: a ring, lighter than the selected school's marker. */
 .map-hover {
   width: 18px; height: 18px; border-radius: 50%; pointer-events: none;
@@ -607,6 +615,7 @@ a.pill.pill-go:hover { background: var(--accent-ink); color: var(--on-accent); }
   transition: transform .18s ease, opacity .15s ease;
 }
 .map-hover.is-on { opacity: 1; transform: scale(1); }
+.map-hover.has-label { width: 28px; height: 28px; background: none; font-size: 0; }
 
 .map-popup { display: grid; gap: .5rem; max-height: 18rem; overflow: auto; min-width: 14rem; }
 .map-popup p { margin: 0; }

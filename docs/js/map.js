@@ -262,37 +262,74 @@
     }
   }
 
-  // School points, under the basemap labels.
-  var POINT_OPACITY = 0.8;
+  // School points, under the basemap labels. A point marked `dim` steps
+  // back a little; one marked `zoned` (its levels, such as "E" or "EM") is
+  // drawn larger in a deeper green, with its letters once the map is close
+  // enough. The colors are solid, so schools that share a spot do not stack
+  // darker. Each is the green at 80 or 60 per cent over the land color.
+  var DIM = ['==', ['get', 'dim'], true];
+  var POINT_FILL = ['case', DIM, '#70a090', '#42816d'];
+  var POINT_OPACITY = 1;
+  var STROKE_OPACITY = 1;
+  var ZONED = ['has', 'zoned'];
+  var ZONED_FILL = '#0d4b38';
 
   function addSchools(map, data) {
+    var below = firstLabelLayer(map);
     map.addSource('schools', { type: 'geojson', data: data });
     map.addLayer({
       id: 'schools', type: 'circle', source: 'schools',
       paint: {
-        'circle-color': COLORS.point,
+        'circle-color': POINT_FILL,
         'circle-opacity': POINT_OPACITY,
         'circle-opacity-transition': FADE,
         'circle-stroke-color': COLORS.halo,
         'circle-stroke-width': 1,
-        'circle-stroke-opacity': 0.9,
+        'circle-stroke-opacity': STROKE_OPACITY,
         'circle-stroke-opacity-transition': FADE,
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 12, 6, 15, 9]
       }
-    }, firstLabelLayer(map));
+    }, below);
+    map.addLayer({
+      id: 'schools-zoned', type: 'circle', source: 'schools', filter: ZONED,
+      paint: {
+        'circle-color': ZONED_FILL,
+        'circle-opacity': 1,
+        'circle-opacity-transition': FADE,
+        'circle-stroke-color': COLORS.halo,
+        'circle-stroke-width': 2,
+        'circle-stroke-opacity': 1,
+        'circle-stroke-opacity-transition': FADE,
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 5, 12, 8.5, 15, 11]
+      }
+    }, below);
+    map.addLayer({
+      id: 'schools-zoned-letter', type: 'symbol', source: 'schools', filter: ZONED, minzoom: 12,
+      layout: {
+        'text-field': ['get', 'zoned'], 'text-font': FONT,
+        'text-size': ['interpolate', ['linear'], ['zoom'], 12, 9, 15, 11],
+        'text-letter-spacing': 0.02,
+        'text-allow-overlap': true, 'text-ignore-placement': true
+      },
+      paint: { 'text-color': '#ffffff', 'text-opacity': 1, 'text-opacity-transition': FADE }
+    }, below);
   }
 
   // New points fade out, swap, and fade back in, rather than blinking.
+  var FADING = [['schools', 'circle-opacity', POINT_OPACITY],
+                ['schools', 'circle-stroke-opacity', STROKE_OPACITY],
+                ['schools-zoned', 'circle-opacity', 1],
+                ['schools-zoned', 'circle-stroke-opacity', 1],
+                ['schools-zoned-letter', 'text-opacity', 1]];
+
   function setSchools(map, data) {
     var source = map.getSource('schools');
     if (!source) return;
     if (reduced) { source.setData(data); return; }
-    map.setPaintProperty('schools', 'circle-opacity', 0);
-    map.setPaintProperty('schools', 'circle-stroke-opacity', 0);
+    FADING.forEach(function (f) { map.setPaintProperty(f[0], f[1], 0); });
     setTimeout(function () {
       source.setData(data);
-      map.setPaintProperty('schools', 'circle-opacity', POINT_OPACITY);
-      map.setPaintProperty('schools', 'circle-stroke-opacity', 0.9);
+      FADING.forEach(function (f) { map.setPaintProperty(f[0], f[1], f[2]); });
     }, FADE.duration);
   }
 
@@ -304,25 +341,31 @@
 
   // HTML markers, one of each kind per map. 'select' marks the chosen
   // school and CSS grows it in; 'hover' is a lighter ring for a preview.
+  // A zoned school's letters ride on its marker, so they stay in sight.
+  // MapLibre writes its own transform and opacity on the marker element,
+  // so the dot is a child of it and the classes go on the child.
   var markers = typeof WeakMap === 'function' ? new WeakMap() : null;
 
-  function focus(map, lngLat, kind) {
+  function focus(map, lngLat, kind, label) {
     if (!markers) return;
     kind = kind || 'select';
     var own = markers.get(map) || {};
     markers.set(map, own);
     var marker = own[kind];
     if (!lngLat) {
-      if (marker) marker.getElement().classList.remove('is-on');
+      if (marker) marker.getElement().firstChild.classList.remove('is-on');
       return;
     }
     if (!marker) {
-      var dot = SF.el('div', { class: kind === 'hover' ? 'map-hover' : 'map-focus' });
-      dot.setAttribute('aria-hidden', 'true');
-      marker = own[kind] = new maplibregl.Marker({ element: dot }).setLngLat(lngLat).addTo(map);
+      var holder = SF.el('div', { class: 'map-marker', 'aria-hidden': 'true' }, [
+        SF.el('div', { class: kind === 'hover' ? 'map-hover' : 'map-focus' })
+      ]);
+      marker = own[kind] = new maplibregl.Marker({ element: holder }).setLngLat(lngLat).addTo(map);
     }
-    var el = marker.getElement();
+    var el = marker.getElement().firstChild;
     el.classList.remove('is-on');
+    el.textContent = label || '';
+    el.classList.toggle('has-label', !!label);
     marker.setLngLat(lngLat);
     // A reflow between the two class changes restarts the transition.
     void el.offsetWidth;
