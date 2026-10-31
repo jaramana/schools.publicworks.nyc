@@ -29,13 +29,21 @@
         src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
       <noscript><img alt="" sizes="100vw" src="img/hero/jamaica-1200.webp"
         srcset="img/hero/jamaica-800.webp 800w, img/hero/jamaica-1200.webp 1200w, img/hero/jamaica-1800.webp 1800w"></noscript>
-      <figcaption id="hero-credit">Jamaica High School campus, Queens ·
-        <a href="https://commons.wikimedia.org/wiki/File:Jamaica_HS_east_wide_jeh.jpg">Jim Henderson</a>,
-        <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></figcaption>
     </figure>
+
+    <div class="wrap">
+      <div class="hero-card">
+        <h1>Find a New York City public school</h1>
+        <p class="hero-sub">Every school's published figures, from the City's own reports, on one page.</p>
+        <div class="search-shell" id="finder-search"></div>
+      </div>
+      <p class="hero-credit" id="hero-credit"><span class="credit-label">Photo: </span>Jamaica High School campus, Queens ·
+        <a href="https://commons.wikimedia.org/wiki/File:Jamaica_HS_east_wide_jeh.jpg">Jim Henderson</a>,
+        <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></p>
+    </div>
     <!-- Picks one of four photos on each visit, avoiding the last one shown.
          Inline so the image request starts before first paint and the credit
-         never shows the wrong photo. -->
+         never shows the wrong photo. It follows the credit so it can fill it. -->
     <script>
     (function () {
       var C = 'https://commons.wikimedia.org/wiki/File:';
@@ -64,41 +72,20 @@
       img.srcset = base + '800.webp 800w, ' + base + '1200.webp 1200w, ' + base + '1800.webp 1800w';
       img.src = base + '1200.webp';
       img.style.objectPosition = p.pos;
-      document.getElementById('hero-credit').innerHTML = p.place + ' · ' +
+      document.getElementById('hero-credit').innerHTML =
+        '<span class="credit-label">Photo: </span>' + p.place + ' · ' +
         '<a href="' + p.page + '">' + p.author + '</a>, ' +
         '<a href="' + p.deed + '">' + p.license + '</a>';
     })();
     </script>
-
-    <div class="wrap">
-      <div class="hero-card">
-        <h1>Find a New York City public school</h1>
-        <p class="hero-sub">Every school's published figures, from the City's own reports, on one page.</p>
-        <div class="search-shell" id="finder-search"></div>
-      </div>
-    </div>
   </section>
 
   <section class="wrap home-boroughs">
-    <h2>Start from a borough</h2>
+    <div class="home-boroughs-head">
+      <h2>Start from a borough</h2>
+      <p class="statusline" data-status></p>
+    </div>
     <ul class="entry-grid" id="boroughs"></ul>
-  </section>
-
-  <section class="wrap home-foot">
-    <p class="statusline" data-status></p>
-
-    <!-- The suite's announcement banner. The wording is shared across every
-         publicworks.nyc project and only two things change: the body that did
-         not check it, and the official source to check a figure against. Keep
-         it that way, so a new project can carry the same notice by editing two
-         phrases. -->
-    <p class="home-notice">
-      <strong>This is not an official product.</strong> It is an independent
-      initiative, not affiliated with, endorsed by, or produced by
-      <a href="https://www.schools.nyc.gov/">New York City Public Schools</a>
-      or the City of New York. Please refer to them for authoritative
-      information.
-    </p>
   </section>
 </main>
 

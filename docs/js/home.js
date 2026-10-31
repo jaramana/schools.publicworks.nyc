@@ -63,12 +63,12 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    // Beside the School/Address switch, a phone has room for short words only.
+    // A phone has room for short placeholders only.
     var narrow = window.matchMedia('(max-width: 40rem)').matches;
     SFFinder.mount('#finder-search', {
       autofocus: true,
       schoolPlaceholder: narrow ? 'Name or DBN' : null,
-      addressPlaceholder: narrow ? 'House number and street' : 'House number and street, such as 619 72 St',
+      addressPlaceholder: narrow ? 'Your home address' : 'Your home address, such as 619 72 St',
       onSchool: function (r) { location.href = 'school.html?dbn=' + encodeURIComponent(r.dbn); },
       onAddress: openAddress
     });

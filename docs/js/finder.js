@@ -4,9 +4,10 @@
                           schoolPlaceholder, addressPlaceholder })
    SFFinder.pin    get(zone), set(zone, point, kind), clear()
 
-   A School/Address switch at the box's left edge swaps the box. The school
-   box is the site's school search (search.js). The address box asks
-   GeoSearch, through zones.js, once the text starts with a house number.
+   Two tabs above the box, By school and From my home, swap the box. The
+   school box is the site's school search (search.js). The home box takes the
+   reader's own address and asks GeoSearch, through zones.js, once the text
+   starts with a house number.
 
    An address goes only to GeoSearch. The point it returns is kept in this
    tab's session storage, so the pin can follow the reader from the home
@@ -52,11 +53,11 @@
     host.classList.add('search-shell', 'address-box');
     host.innerHTML =
       '<div class="search-row">' +
-        '<label class="sr-only" for="' + id + '-input">Address</label>' +
+        '<label class="sr-only" for="' + id + '-input">Home address</label>' +
         '<input id="' + id + '-input" type="search" autocomplete="street-address" ' +
                'spellcheck="false" role="combobox" aria-expanded="false" ' +
                'aria-autocomplete="list" aria-controls="' + id + '" ' +
-               'placeholder="' + SF.escapeHtml(o.placeholder || 'House number and street') + '">' +
+               'placeholder="' + SF.escapeHtml(o.placeholder || 'Your home address') + '">' +
       '</div>' +
       '<ul class="results" role="listbox" id="' + id + '" aria-label="Addresses"></ul>' +
       '<p class="address-status" role="status" aria-live="polite"></p>';
@@ -155,48 +156,64 @@
     };
   }
 
-  // ---- The switch ---------------------------------------------------
+  // ---- The tabs -----------------------------------------------------
+
+  // A cap and a house, so the home tab never reads as the school's address.
+  var ICONS = {
+    school: '<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.5V16c0 1.4 2.7 2.8 6 2.8s6-1.4 6-2.8v-4.5"/><path d="M22 9.5v5"/>',
+    address: '<path d="M3.5 11 12 4.5l8.5 6.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>'
+  };
+  var TABS = [['school', 'By school'], ['address', 'From my home']];
 
   function mount(host, opts) {
     host = typeof host === 'string' ? document.querySelector(host) : host;
     var o = opts || {};
+    var id = 'mt-' + Math.random().toString(36).slice(2, 8);
 
-    host.classList.add('search-mode');
-    var modes = SF.el('div', { class: 'mode-switch', role: 'radiogroup', 'aria-label': 'Search for' });
-    var school = SF.el('div', { class: 'mode-box' });
-    var address = SF.el('div', { class: 'mode-box', hidden: '' });
-    host.appendChild(modes);
-    host.appendChild(school);
-    host.appendChild(address);
+    host.classList.add('search-tabs');
+    var tablist = SF.el('div', { class: 'mode-tabs', role: 'tablist', 'aria-label': 'Search by' });
+    var panels = {
+      school: SF.el('div', { class: 'mode-box', role: 'tabpanel', id: id + '-school',
+                             'aria-labelledby': id + '-school-tab' }),
+      address: SF.el('div', { class: 'mode-box', role: 'tabpanel', id: id + '-address',
+                              'aria-labelledby': id + '-address-tab', hidden: '' })
+    };
+    host.appendChild(tablist);
+    host.appendChild(panels.school);
+    host.appendChild(panels.address);
     var boxes = {
-      school: SFSearch.mount(school, { placeholder: o.schoolPlaceholder, onPick: o.onSchool,
-                                       autofocus: o.autofocus }),
-      address: mountAddress(address, {
+      school: SFSearch.mount(panels.school, { placeholder: o.schoolPlaceholder, onPick: o.onSchool,
+                                              autofocus: o.autofocus }),
+      address: mountAddress(panels.address, {
         onPick: o.onAddress, onClear: o.onClear, placeholder: o.addressPlaceholder
       })
     };
 
-    var buttons = {};
+    var tabs = {};
     function choose(which, focus) {
-      Object.keys(buttons).forEach(function (m) {
-        buttons[m].setAttribute('aria-checked', String(m === which));
-        buttons[m].tabIndex = m === which ? 0 : -1;
+      TABS.forEach(function (t) {
+        var on = t[0] === which;
+        tabs[t[0]].setAttribute('aria-selected', String(on));
+        tabs[t[0]].tabIndex = on ? 0 : -1;
+        panels[t[0]].hidden = !on;
       });
-      school.hidden = which !== 'school';
-      address.hidden = which !== 'address';
       if (focus) boxes[which].focus();
     }
-    [['school', 'School'], ['address', 'Address']].forEach(function (m) {
-      var b = buttons[m[0]] = SF.el('button', { type: 'button', role: 'radio', text: m[1] });
-      b.addEventListener('click', function () { choose(m[0], true); });
+    TABS.forEach(function (t) {
+      var b = tabs[t[0]] = SF.el('button', {
+        type: 'button', role: 'tab', id: id + '-' + t[0] + '-tab', 'aria-controls': id + '-' + t[0],
+        html: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICONS[t[0]] +
+              '</svg><span>' + t[1] + '</span>'
+      });
+      b.addEventListener('click', function () { choose(t[0], true); });
       b.addEventListener('keydown', function (ev) {
         if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
         ev.preventDefault();
-        var next = m[0] === 'school' ? 'address' : 'school';
+        var next = t[0] === 'school' ? 'address' : 'school';
         choose(next, false);
-        buttons[next].focus();
+        tabs[next].focus();
       });
-      modes.appendChild(b);
+      tablist.appendChild(b);
     });
     choose('school', false);
 

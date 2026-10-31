@@ -335,17 +335,37 @@
 
   // ---- Chrome -----------------------------------------------------
 
+  // The wordmark is the way home, so the home page has no nav item.
   var PAGES = [
-    { href: 'index.html',   nav: 'Find a school' },
     { href: 'browse.html',  nav: 'Browse' },
     { href: 'compare.html', nav: 'Compare' },
     { href: 'data.html',    nav: 'Data' },
     { href: 'about.html',   nav: 'About' }
   ];
 
+  // On a phone the nav folds behind a menu button. Escape, a tap outside the
+  // masthead, or a window wide enough to show the nav folds it again.
+  function menu(head) {
+    var button = head.querySelector('.nav-toggle');
+    var wide = window.matchMedia('(min-width: 40.01rem)');
+    function set(open) {
+      button.setAttribute('aria-expanded', String(open));
+      head.classList.toggle('menu-open', open);
+    }
+    button.addEventListener('click', function () {
+      set(button.getAttribute('aria-expanded') !== 'true');
+    });
+    head.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && head.classList.contains('menu-open')) { set(false); button.focus(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (head.classList.contains('menu-open') && !head.contains(e.target)) set(false);
+    });
+    wide.addEventListener('change', function () { if (wide.matches) set(false); });
+  }
+
   function buildChrome() {
     var here = location.pathname.split('/').pop() || 'index.html';
-    if (here === 'school.html') here = 'index.html';   // a profile belongs to the finder
 
     var head = document.querySelector('[data-chrome="masthead"]');
     if (head) {
@@ -357,13 +377,20 @@
       head.innerHTML =
         '<div class="wrap masthead-inner">' +
           '<a class="wordmark" href="index.html">Schools Finder</a>' +
-          '<nav class="nav" aria-label="Sections">' + links + '</nav>' +
+          '<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">' +
+            '<span class="sr-only">Menu</span>' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+              '<path class="bar-top" d="M4 7h16"/>' +
+              '<path class="bar-mid" d="M4 12h16"/>' +
+              '<path class="bar-bottom" d="M4 17h16"/>' +
+            '</svg>' +
+          '</button>' +
+          '<nav class="nav" id="site-nav" aria-label="Sections">' + links + '</nav>' +
         '</div>';
+      menu(head);
     }
 
-    // The disclaimer, word for word as it appears in the home page banner.
-    // One sentence, in one place in the source of each project, so the two
-    // can never drift apart. Only the agency changes between projects.
+    // The suite's disclaimer. Only the agency changes between projects.
     var colophon =
       '<p class="colophon"><strong>This is not an official product.</strong> ' +
         'It is an independent initiative, not affiliated with, endorsed by, ' +
