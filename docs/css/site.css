@@ -216,46 +216,6 @@ main { padding-bottom: 5rem; }
 
 .nav { display: flex; gap: .15rem; flex-wrap: wrap; margin-left: auto; align-items: center; }
 
-/* On a phone the nav folds behind a menu button, which keeps the masthead to
-   one row. Open, the links fade in on a panel that covers the top of the
-   page, and the button's three lines turn into a cross. Closed, the links
-   leave the tab order once the fade ends. */
-.nav-toggle { display: none; }
-@media (max-width: 40rem) {
-  .nav-toggle {
-    display: inline-flex; align-items: center; justify-content: center;
-    margin-left: auto; width: 2.2rem; height: 2.14rem; padding: 0;
-    color: var(--ink); background: none; border: 0; border-radius: 8px; cursor: pointer;
-    transition: background-color .2s ease;
-  }
-  .nav-toggle:hover, .menu-open .nav-toggle { background: var(--paper-sunken); }
-  .nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .nav-toggle svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-  .nav-toggle path {
-    transform-box: view-box; transform-origin: 12px 12px;
-    transition: transform .28s cubic-bezier(.2, .7, .2, 1), opacity .18s ease;
-  }
-  .menu-open .nav-toggle .bar-top { transform: rotate(45deg) translateY(5px); }
-  .menu-open .nav-toggle .bar-mid { opacity: 0; }
-  .menu-open .nav-toggle .bar-bottom { transform: rotate(-45deg) translateY(-5px); }
-
-  .masthead { position: relative; z-index: 30; }
-  .nav {
-    position: absolute; top: 100%; left: 0; right: 0;
-    flex-direction: column; align-items: stretch; gap: .1rem; margin: 0;
-    padding: .4rem .65rem .6rem;
-    background: var(--paper); border-bottom: 1px solid var(--rule);
-    box-shadow: 0 16px 28px -18px rgba(40, 30, 20, .35);
-    opacity: 0; visibility: hidden; transform: translateY(-4px);
-    transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
-  }
-  .menu-open .nav { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-  .nav a { padding: .7rem .6rem; font-size: 1rem; }
-}
-@media (max-width: 40rem) and (prefers-reduced-motion: reduce) {
-  .nav, .nav-toggle, .nav-toggle path { transition: none; }
-}
-
 /* A profile's school name, shown once its heading has scrolled under the
    masthead. Desktop only, where the masthead stays on screen. It fills the
    space between the wordmark and the nav, so it never moves either. */
@@ -279,6 +239,55 @@ main { padding-bottom: 5rem; }
 }
 .nav a:hover { background: var(--paper-sunken); color: var(--ink); }
 .nav a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+
+/* On a phone the nav folds behind a menu button, which keeps the masthead to
+   one row. Open, the links fill the screen under the masthead on a sheet that
+   covers the page without moving it, and the page stops scrolling. Anything
+   after the links, such as a theme or language control, sits in .nav-end at
+   the foot of the sheet. The button's three lines turn into a cross. Closed,
+   the links leave the tab order once the fade ends. */
+.nav-end { display: contents; }
+.nav-toggle { display: none; }
+@media (max-width: 40rem) {
+  .nav-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-left: auto; width: 2.2rem; height: 2.14rem; padding: 0;
+    color: var(--ink); background: none; border: 0; border-radius: 8px; cursor: pointer;
+    transition: background-color .2s ease;
+  }
+  .nav-toggle:hover, .menu-open .nav-toggle { background: var(--paper-sunken); }
+  .nav-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .nav-toggle svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .nav-toggle path {
+    transform-box: view-box; transform-origin: 12px 12px;
+    transition: transform .28s cubic-bezier(.2, .7, .2, 1), opacity .18s ease;
+  }
+  .menu-open .nav-toggle .bar-top { transform: rotate(45deg) translateY(5px); }
+  .menu-open .nav-toggle .bar-mid { opacity: 0; }
+  .menu-open .nav-toggle .bar-bottom { transform: rotate(-45deg) translateY(-5px); }
+
+  .masthead { position: relative; z-index: 30; }
+  .nav {
+    position: fixed; top: var(--sheet-top, var(--masthead-h)); left: 0; right: 0; bottom: 0;
+    flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: .1rem; margin: 0;
+    padding: .4rem .65rem max(1.25rem, env(safe-area-inset-bottom));
+    overflow-y: auto; overscroll-behavior: contain;
+    background: var(--paper);
+    opacity: 0; visibility: hidden; transform: translateY(-4px);
+    transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
+  }
+  .menu-open .nav { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .nav a { padding: .7rem .6rem; font-size: 1rem; }
+  .nav-end {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .15rem;
+    margin-top: auto; padding-top: .6rem; border-top: 1px solid var(--rule);
+  }
+  .nav-end a { padding: .45rem .6rem; font-size: .9rem; }
+  html.menu-locked { overflow: hidden; }
+}
+@media (max-width: 40rem) and (prefers-reduced-motion: reduce) {
+  .nav, .nav-toggle, .nav-toggle path { transition: none; }
+}
 
 /* ---- Console and section headings -------------------------------- */
 
@@ -716,6 +725,7 @@ body.map-full .map-stage { flex: 1; }
 /* An address suggestion puts the street over its neighborhood. */
 .address-box .results button { flex-direction: column; align-items: flex-start; gap: .1rem; }
 .address-status { font-size: .84rem; color: var(--ink-faint); margin: 0; }
+.address-note { font-size: .84rem; color: var(--ink-faint); margin: .45rem 0 0; }
 .address-status:empty { display: none; }
 .search-tabs .address-status { position: absolute; left: 0; top: 100%; margin-top: .45rem; }
 
@@ -725,7 +735,6 @@ body.map-full .map-stage { flex: 1; }
 .map-pin svg {
   display: block; transform-origin: 50% 100%;
   filter: drop-shadow(0 2px 3px rgba(20, 22, 28, .3));
-.address-note { font-size: .84rem; color: var(--ink-faint); margin: .45rem 0 0; }
   animation: pin-in .35s cubic-bezier(.2, .9, .3, 1.2) both;
 }
 @keyframes pin-in {
