@@ -2472,12 +2472,6 @@
   document.addEventListener('DOMContentLoaded', function () {
     var dbn = (SF.param('dbn') || '').toUpperCase();
 
-    if (!/^\d{2}[MXKQR]\d{3}$/.test(dbn)) {
-      SF.fail(document.getElementById('school-head'),
-        new Error('No school was named in the address. Search for one instead.'));
-      return;
-    }
-
     // The search index is the largest shared file, and a profile only needs it
     // if the reader actually reaches for the box at the foot of the page.
     // Mounting on first focus keeps it off the critical path.
@@ -2492,6 +2486,19 @@
     };
     profileSearch.addEventListener('focusin', mount);
     profileSearch.addEventListener('click', mount);
+
+    // A malformed number and a well-formed one with no file get the same
+    // page: what was asked for, and the search box below.
+    function notFound() {
+      document.getElementById('main').classList.remove('is-loading');
+      document.getElementById('school-head').innerHTML = dbn
+        ? '<h1>No school with that number</h1>' +
+          '<p>Nothing is published under <code>' + SF.escapeHtml(dbn) +
+          '</code>. Search by name below.</p>'
+        : '<h1>No school named</h1><p>Search by name below.</p>';
+    }
+
+    if (!/^\d{2}[MXKQR]\d{3}$/.test(dbn)) return notFound();
 
 
     Promise.all([
@@ -2531,15 +2538,9 @@
         document.getElementById('main').classList.remove('is-loading');
       });
     }).catch(function (err) {
+      if (String(err.message || '').indexOf('404') !== -1) return notFound();
       document.getElementById('main').classList.remove('is-loading');
-      var head = document.getElementById('school-head');
-      if (String(err.message || '').indexOf('404') !== -1) {
-        head.innerHTML = '<h1>No school with that number</h1>' +
-          '<p>Nothing is published under <code>' + SF.escapeHtml(dbn) +
-          '</code>. Search by name below.</p>';
-      } else {
-        SF.fail(head, err);
-      }
+      SF.fail(document.getElementById('school-head'), err);
     });
   });
 })();

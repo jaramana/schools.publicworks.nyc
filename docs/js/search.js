@@ -176,7 +176,7 @@
       });
       if (announce) {
         announce.textContent = list.length
-          ? list.length + ' schools found'
+          ? list.length + (list.length === 1 ? ' school found' : ' schools found')
           : (input.value.trim().length >= MIN_QUERY ? emptyNote : '');
       }
     }

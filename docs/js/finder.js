@@ -56,9 +56,12 @@
         '<label class="sr-only" for="' + id + '-input">Home address</label>' +
         '<input id="' + id + '-input" type="search" autocomplete="street-address" ' +
                'spellcheck="false" role="combobox" aria-expanded="false" ' +
+               'aria-describedby="' + id + '-note" ' +
                'aria-autocomplete="list" aria-controls="' + id + '" ' +
                'placeholder="' + SF.escapeHtml(o.placeholder || 'Your home address') + '">' +
       '</div>' +
+      '<p class="address-note" id="' + id + '-note">What you type goes to GeoSearch, ' +
+        'the City\'s geocoder, for suggestions. <a href="about.html">About</a> says more.</p>' +
       '<ul class="results" role="listbox" id="' + id + '" aria-label="Addresses"></ul>' +
       '<p class="address-status" role="status" aria-live="polite"></p>';
 

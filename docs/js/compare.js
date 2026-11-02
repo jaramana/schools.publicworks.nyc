@@ -648,6 +648,18 @@
     measurePin();
     if (pinWatch) return;
     pinWatch = true;
+    // Tabbing into the table or its real school row while they sit under
+    // the pin would leave focus hidden behind the copy, so the page scrolls
+    // the real row back into view, which also hides the pin.
+    document.addEventListener('focusin', function (ev) {
+      var t = ev.target;
+      if (!t.matches || !(t.matches('.sheet-wrap') || t.closest('.sheet-wrap thead'))) return;
+      var now = pinParts();
+      if (!now) return;
+      var top = parseFloat(getComputedStyle(now.pin).top) || 0;
+      var dy = now.wrap.getBoundingClientRect().top - top;
+      if (dy < 0) window.scrollBy(0, dy);
+    });
     window.addEventListener('scroll', queuePin, { passive: true });
     window.addEventListener('resize', measurePin);
   }

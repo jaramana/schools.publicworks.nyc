@@ -725,6 +725,7 @@ body.map-full .map-stage { flex: 1; }
 .map-pin svg {
   display: block; transform-origin: 50% 100%;
   filter: drop-shadow(0 2px 3px rgba(20, 22, 28, .3));
+.address-note { font-size: .84rem; color: var(--ink-faint); margin: .45rem 0 0; }
   animation: pin-in .35s cubic-bezier(.2, .9, .3, 1.2) both;
 }
 @keyframes pin-in {
