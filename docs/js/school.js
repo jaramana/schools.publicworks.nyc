@@ -310,11 +310,12 @@
   // ---- Zones -----------------------------------------------------------
 
   var ZONE_WORD = { es: 'elementary', ms: 'middle school', hs: 'high school' };
-  var ZONE_LINE = {
-    es: { width: 2.5 },
-    ms: { width: 2, dash: [3, 2] },
-    hs: { width: 1.8, dash: [1, 2] }
-  };
+  // Browse draws zones the same way: one color per level, drawn alike,
+  // with middle and high stepped inside so a shared edge shows twice.
+  var ZONE_OFFSET = { es: 0, ms: 3, hs: 6 };
+  function zoneOffset(l) {
+    return ['interpolate', ['linear'], ['zoom'], 12, 0, 13.5, ZONE_OFFSET[l]];
+  }
 
   // The zones that name the school, as its file carries them. `role` says
   // how an approved rezoning touches a level:
@@ -340,11 +341,11 @@
     map.addSource('zones', { type: 'geojson', data: shapes });
     map.addLayer({ id: 'zone-fill', type: 'fill', source: 'zones',
       paint: { 'fill-color': SFMap.colors.point, 'fill-opacity': 0.09 } }, 'schools');
-    ['hs', 'ms', 'es'].forEach(function (l) {
-      var paint = { 'line-color': SFMap.colors.point, 'line-width': ZONE_LINE[l].width };
-      if (ZONE_LINE[l].dash) paint['line-dasharray'] = ZONE_LINE[l].dash;
+    SFZones.LEVELS.forEach(function (l) {
       map.addLayer({ id: 'zone-' + l, type: 'line', source: 'zones',
-        filter: ['==', ['get', 'level'], l], paint: paint }, 'schools');
+        filter: ['==', ['get', 'level'], l], layout: { 'line-join': 'round' },
+        paint: { 'line-color': SFMap.colors.zone[l], 'line-width': 2.5, 'line-offset': zoneOffset(l) } },
+        'schools');
     });
     var b = SFZones.bounds(shapes);
     if (b) SFMap.frame(map, b, { padding: 28, maxZoom: 15, duration: 0 });
@@ -439,19 +440,27 @@
       (citywide ? ' This school’s district is citywide, so no area is outlined.'
                 : ' The outlined area is ' + districtLabel(school.district) + '.') });
     host.appendChild(note);
-    // The school's zones join the district on the map, and the note names them.
+    // The school's zones join the district on the map, and the note names
+    // each level beside its line's color.
     var own = ownZones();
     var drawnZones = own.levels.filter(function (l) { return l.g; });
     if (drawnZones.length) {
       var name = SFZones.shortName(school);
-      var kinds = drawnZones.map(function (l) { return ZONE_WORD[l.level]; }).join(' and ');
       var shared = drawnZones.filter(function (l) { return l.role === 'shared'; })[0];
       var moved = drawnZones.filter(function (l) { return l.role === 'gained' || l.role === 'redrawn'; })[0];
       note.appendChild(document.createTextNode(shared
-        ? ' The shaded area is the ' + kinds + ' zone ' + name + ' shares from ' +
-          SFZones.yearText(shared.change.year) + '.'
-        : ' The shaded area is ' + name + '’s ' + SFZones.yearText(own.year) + ' ' + kinds + ' zone' +
-          (moved ? ', whose lines changed for ' + SFZones.yearText(moved.change.year) + '.' : '.')));
+        ? ' The shaded area is the '
+        : ' The shaded area is ' + name + '’s ' + SFZones.yearText(own.year) + ' '));
+      drawnZones.forEach(function (l, i) {
+        if (i) note.appendChild(document.createTextNode(' and '));
+        note.appendChild(SF.el('span', { class: 'zone-' + l.level }, [
+          SF.el('span', { class: 'zone-key', 'aria-hidden': 'true' }),
+          document.createTextNode(ZONE_WORD[l.level])
+        ]));
+      });
+      note.appendChild(document.createTextNode(shared
+        ? ' zone ' + name + ' shares from ' + SFZones.yearText(shared.change.year) + '.'
+        : ' zone' + (moved ? ', whose lines changed for ' + SFZones.yearText(moved.change.year) + '.' : '.')));
     }
     host.appendChild(SF.el('p', { class: 'map-note' }, [SF.el('a', {
       href: 'browse.html?view=map' +

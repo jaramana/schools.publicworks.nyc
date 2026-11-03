@@ -6,7 +6,7 @@
 
    The zone is the level under the district. An address in the search box
    (finder.js) or a spot on the map sets it, and the address bar keeps only
-   the zone numbers. A zone lists its zoned schools in a shaded panel, then
+   the zone numbers. A zone lists its zoned schools in a panel, then
    the rest of the district, and a pin marks the address. */
 
 (function () {
@@ -19,11 +19,16 @@
   var GRADE_LEVELS = { '3K': ['es'], 'PK': ['es'], 'K': ['es'], 'Elementary': ['es'],
                        'Middle': ['ms'], 'High': ['hs'] };
 
-  var ZONE_LINE = {
-    es: { color: SFMap.colors.point, width: 2.5 },
-    ms: { color: SFMap.colors.place, width: 2, dash: [3, 2] },
-    hs: { color: SFMap.colors.place, width: 1.8, dash: [1, 2] }
-  };
+  // The spot's three zones draw alike, each in its level's color and named
+  // along its line. At street scale middle and high step inside the line,
+  // so an edge two levels share shows as parallel lines. Farther out the
+  // step would bend the zones' small jogs into hooks.
+  var ZONE_OFFSET = { es: 0, ms: 3, hs: 6 };
+  function zoneOffset(l) {
+    return ['interpolate', ['linear'], ['zoom'], 12, 0, 13.5, ZONE_OFFSET[l]];
+  }
+  var ZONE_NAME = { es: 'Elementary zone', ms: 'Middle school zone', hs: 'High school zone' };
+  var ZONE_WORD = { es: 'elementary', ms: 'middle school', hs: 'high school' };
 
   // The spot's zones, resolved from the `zone` value in the address bar.
   var zone = { key: '', result: null };
@@ -615,10 +620,10 @@
     }
   }
 
-  // The zone's list. Its zoned schools sit in a panel shaded and outlined
-  // like the zone on the map: a heading per level, the zoned school or the
-  // City's word that there is none, the City's remark, then the source. The
-  // rest of the district follows outside the panel.
+  // The zone's list. Its zoned schools sit in a panel: a heading per level
+  // in its zone's color, the zoned school or the City's word that there is
+  // none, the City's remark, then the source. The rest of the district
+  // follows outside the panel.
   function drawZoneList(list, animate) {
     var state = currentFilters();
     var grid = document.getElementById('school-list');
@@ -629,20 +634,40 @@
 
     var i = 0;
     var into = grid;
+    var at = null;
     function add(node, cls) {
       var item = SF.el('li', { class: [cls, animate ? 'enter' : ''].filter(Boolean).join(' ') }, [node]);
       if (animate) item.style.setProperty('--i', Math.min(i++, 12));
+      if (at) item.dataset.level = at;
       into.appendChild(item);
     }
     function head(text) { add(SF.el('h2', { class: 'list-group', text: text }), 'is-head'); }
+
+    // Each level's heading wears its zone's color, so the panel is the map's key.
+    function levelHead(l, text) {
+      add(SF.el('h2', { class: 'list-group zone-head zone-' + l }, [
+        SF.el('span', { class: 'zone-key', 'aria-hidden': 'true' }), document.createTextNode(text)
+      ]), 'is-head');
+    }
     function note(text) { add(SF.el('p', { class: 'zone-line', text: text }), 'zone-note'); }
 
     var panel = SF.el('ul', { class: 'school-rows zone-rows', 'aria-label': 'Zoned schools' });
     add(panel, 'zone-panel');
     into = panel;
+    function levelAt(ev) {
+      var li = ev.target.closest && ev.target.closest('li[data-level]');
+      emphasize(li ? li.dataset.level : null);
+    }
+    panel.addEventListener('mouseover', levelAt);
+    panel.addEventListener('focusin', levelAt);
+    panel.addEventListener('mouseleave', function () { emphasize(null); });
+    panel.addEventListener('focusout', function (ev) {
+      if (!panel.contains(ev.relatedTarget)) emphasize(null);
+    });
     groups.forEach(function (g) {
       var level = g.data;
-      head(LEVEL_HEAD[g.level] + (g.rows.length > 1 ? 's' : ''));
+      at = g.level;
+      levelHead(g.level, LEVEL_HEAD[g.level] + (g.rows.length > 1 ? 's' : ''));
       g.rows.forEach(function (r) { add(row(r)); });
       g.again.forEach(function (r) { note((r.name || r.dbn) + ', listed above.'); });
       if (!g.rows.length && !g.again.length) {
@@ -655,6 +680,7 @@
       if (level.state === 'changed') add(SFZones.changeNote(level), 'zone-note');
       if (level.remark) add(SFZones.quote(level.remark), 'zone-note');
     });
+    at = null;
     add(SFZones.sourceLine(zone.result), 'zone-source');
     into = grid;
 
@@ -1017,25 +1043,49 @@
 
   var EMPTY = { type: 'FeatureCollection', features: [] };
 
-  // Zone lines sit under the school points: the chosen district's
-  // elementary zones, thin, and the spot's zones over them.
+  // Zone lines sit under the school points; their names sit over the
+  // street names, which would otherwise crowd them out. A district alone
+  // shows its elementary zones, thin. A spot shows its own zones only.
   function zoneLayers(map) {
     if (map.getSource('zone-spot')) return;
+    var color = SFMap.colors.zone;
     map.addSource('zone-district', { type: 'geojson', data: EMPTY });
     map.addSource('zone-spot', { type: 'geojson', data: EMPTY });
     map.addLayer({ id: 'zone-district', type: 'line', source: 'zone-district',
       filter: ['!=', ['get', 'part'], true],
-      paint: { 'line-color': ZONE_LINE.es.color, 'line-width': 1, 'line-opacity': 0.45 } }, 'schools');
-    map.addLayer({ id: 'zone-spot-fill', type: 'fill', source: 'zone-spot',
-      filter: ['==', ['get', 'level'], 'es'],
-      paint: { 'fill-color': ZONE_LINE.es.color, 'fill-opacity': 0.09 } }, 'schools');
-    ['hs', 'ms', 'es'].forEach(function (l) {
-      var paint = { 'line-color': ZONE_LINE[l].color, 'line-width': ZONE_LINE[l].width };
-      if (ZONE_LINE[l].dash) paint['line-dasharray'] = ZONE_LINE[l].dash;
-      map.addLayer({ id: 'zone-spot-' + l, type: 'line', source: 'zone-spot',
-        filter: ['all', ['==', ['get', 'level'], l], ['!=', ['get', 'part'], true]],
-        paint: paint }, 'schools');
+      paint: { 'line-color': color.es, 'line-width': 1, 'line-opacity': 0.45 } }, 'schools');
+    LEVELS.forEach(function (l) {
+      var level = ['all', ['==', ['get', 'level'], l], ['!=', ['get', 'part'], true]];
+      map.addLayer({ id: 'zone-spot-' + l, type: 'line', source: 'zone-spot', filter: level,
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': color[l], 'line-width': 2.5, 'line-offset': zoneOffset(l) } }, 'schools');
+      map.addLayer({ id: 'zone-label-' + l, type: 'symbol', source: 'zone-spot', filter: level,
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 280, 'text-field': ZONE_NAME[l],
+                  'text-font': SFMap.font, 'text-size': 12, 'text-max-angle': 60 },
+        paint: { 'text-color': color[l], 'text-halo-color': SFMap.colors.halo, 'text-halo-width': 2 } });
     });
+  }
+
+  // Pointing at a level in the zone panel brings its zone forward and lets
+  // the other two step back. Null shows all three alike.
+  var zoneLevel = null;
+  function emphasize(level) {
+    if (level === zoneLevel || !mapReady) return;
+    zoneLevel = level;
+    mapReady.then(function (map) {
+      if (!map || !map.getLayer('zone-spot-es')) return;
+      LEVELS.forEach(function (l) {
+        var back = level && l !== level;
+        map.setPaintProperty('zone-spot-' + l, 'line-opacity', back ? 0.25 : 1);
+        map.setPaintProperty('zone-spot-' + l, 'line-width', level === l ? 4 : 2.5);
+        map.setPaintProperty('zone-label-' + l, 'text-opacity', back ? 0.3 : 1);
+      });
+    });
+  }
+
+  // "elementary, middle school or high school"
+  function orList(words) {
+    return words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' or ' + words[words.length - 1];
   }
 
   // Resolves with the spot's shapes, empty when no zone is set.
@@ -1047,17 +1097,23 @@
       result ? SFZones.shapes(result) : EMPTY
     ]).then(function (got) {
       zoneLayers(map);
-      map.getSource('zone-district').setData(got[0]);
+      map.getSource('zone-district').setData(state.zone ? EMPTY : got[0]);
       map.getSource('zone-spot').setData(got[1]);
+      zoneLevel = undefined;
+      emphasize(null);
       var placed = drawPin(map, state);
       var drawn = {};
       got[1].features.forEach(function (f) { drawn[f.properties.level] = true; });
+      var levels = result ? levelsFor(state) : [];
+      var missing = levels.filter(function (l) { return !drawn[l]; });
       var key = [placed && (placed.kind === 'spot' ? 'Pin: chosen spot' : 'House: address'),
-                 groups && zonedRows(groups).length && 'Large dots: zoned schools',
-                 drawn.es && 'Shaded: elementary zone', drawn.ms && 'Dashed: middle',
-                 drawn.hs && 'Dotted: high'].filter(Boolean).join(' · ');
-      mapNote(key || (got[0].features.length ? 'Thin green lines are elementary zones'
-                                             : 'Lines are districts, not zones'));
+                 groups && zonedRows(groups).length && 'Large dots: zoned schools']
+        .concat(levels.filter(function (l) { return drawn[l]; }).map(keyItem))
+        .concat(missing.length ? 'No ' + orList(missing.map(function (l) { return ZONE_WORD[l]; })) +
+                                 ' zone here' : [])
+        .filter(Boolean);
+      mapNote(key.length ? key : got[0].features.length ? 'Thin green lines are elementary zones'
+                                                         : 'Lines are districts, not zones');
       return got[1];
     });
   }
@@ -1096,12 +1152,30 @@
     return p;
   }
 
-  // The few words before the credits in the map's corner. The credits open
-  // with "© ", so everything before it is the note.
-  function mapNote(text) {
+  // A level's line and name, for the map's key.
+  function keyItem(l) {
+    return SF.el('span', { class: 'zone-' + l }, [
+      SF.el('span', { class: 'zone-key', 'aria-hidden': 'true' }),
+      document.createTextNode({ es: 'Elementary', ms: 'Middle', hs: 'High' }[l])
+    ]);
+  }
+
+  // The few words and keys before the credits in the map's corner. The
+  // credits open with "© ".
+  function mapNote(parts) {
     var box = document.querySelector('#school-map .map-attrib');
-    var first = box && box.firstChild;
-    if (first && first.nodeType === 3) first.textContent = text + ' · © ';
+    if (!box) return;
+    var old = box.querySelector('.map-key');
+    if (old) old.remove();
+    var credits = box.firstChild;
+    if (!credits || credits.nodeType !== 3) return;
+    var key = SF.el('span', { class: 'map-key' });
+    [].concat(parts).forEach(function (p, i) {
+      if (i) key.appendChild(document.createTextNode(' · '));
+      key.appendChild(typeof p === 'string' ? document.createTextNode(p) : p);
+    });
+    credits.textContent = ' · © ';
+    box.insertBefore(key, credits);
   }
 
   // A spot on the map names its zones, and one button sets them as the
@@ -1120,7 +1194,10 @@
       var dl = SF.el('dl', { class: 'zone-spot-levels' });
       LEVELS.forEach(function (l) {
         var level = result.levels[l];
-        dl.appendChild(SF.el('dt', { text: { es: 'Elementary', ms: 'Middle', hs: 'High' }[l] }));
+        dl.appendChild(SF.el('dt', { class: 'zone-' + l }, [
+          SF.el('span', { class: 'zone-key', 'aria-hidden': 'true' }),
+          document.createTextNode({ es: 'Elementary', ms: 'Middle', hs: 'High' }[l])
+        ]));
         dl.appendChild(SF.el('dd', { text: level.dbns.length
           ? level.dbns.map(function (d) { return SFZones.shortName(rowOf(d)); }).join(', ')
           : level.state === 'unzoned' ? 'No zoned school' : 'No zone' }));

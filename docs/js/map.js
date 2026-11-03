@@ -51,7 +51,11 @@
     building: '#f0f0ed',
     buildingEdge: '#e2e3e0',
     place: '#474d52',
-    neighborhood: '#626970'
+    neighborhood: '#626970',
+
+    // School zones: one color per level, drawn alike, so no level reads
+    // as the main one. The site's CSS repeats these as --zone-*.
+    zone: { es: '#147553', ms: '#2f62a3', hs: '#8e3b79' }
   };
 
   // Positron layers this map has no use for: land cover, footpaths, rail,
@@ -381,6 +385,7 @@
     frame: frame,
     focus: focus,
     colors: COLORS,
+    font: FONT,
     touch: touch,
     reduced: reduced
   };

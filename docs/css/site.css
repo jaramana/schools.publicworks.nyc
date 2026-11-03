@@ -33,6 +33,11 @@
   --accent-ink:   #0d4b38;
   /* The mark for this school in every chart. */
   --mark:         var(--accent);
+
+  /* School zones, one per level. map.js holds the same values. */
+  --zone-es:      #147553;
+  --zone-ms:      #2f62a3;
+  --zone-hs:      #8e3b79;
   --warn:         #9c3d16;
   --warn-soft:    #fbe9e0;
 
@@ -595,6 +600,7 @@ a.pill.pill-go:hover { background: var(--accent-ink); color: var(--on-accent); }
   position: absolute; right: .5rem; bottom: .5rem; z-index: 2;
   font-size: .72rem; color: var(--ink-soft);
   background: rgba(255, 255, 255, .85); border-radius: 4px; padding: .1rem .4rem;
+  max-width: calc(100% - 3.5rem);
 }
 .map-attrib a { color: inherit; }
 
@@ -691,6 +697,9 @@ body.map-full .map-bar-summary { color: var(--ink-soft); min-width: 0; overflow:
   text-overflow: ellipsis; white-space: nowrap; }
 body.map-full .map-stage { flex: 1; }
 
+/* The map's key and credits move to the top, clear of the floating button. */
+body.map-full .map-attrib { bottom: auto; top: .5rem; max-width: calc(100% - 1rem); }
+
 @media (prefers-reduced-motion: reduce) {
   .school-rows li.enter, body.map-full .results-map { animation: none; }
   .map-focus, .map-hover, .school-row, .chip-main .chev { transition: none; }
@@ -745,14 +754,26 @@ body.map-full .map-stage { flex: 1; }
   .map-pin svg { animation: none; }
 }
 
-/* The zoned schools sit in a panel shaded and outlined like the zone on the
-   map. The rest of the district follows outside it. */
+/* The zoned schools sit in a panel. Each level's heading carries its zone's
+   color and line, so the panel is the map's key. The rest of the district
+   follows outside it. */
 .school-rows > li.zone-panel { border-top: 0; padding: .35rem 0 .2rem; }
 .zone-rows {
   margin: 0; padding: .1rem .35rem .2rem;
-  background: rgba(20, 99, 74, .06);
-  border: 1.5px solid rgba(20, 99, 74, .55); border-radius: 14px;
+  background: var(--paper-sunken);
+  border: 1px solid var(--rule-strong); border-radius: 14px;
 }
+.zone-es { --zone: var(--zone-es); }
+.zone-ms { --zone: var(--zone-ms); }
+.zone-hs { --zone: var(--zone-hs); }
+.zone-key {
+  display: inline-block; width: .95rem; height: 3px; border-radius: 2px;
+  margin-right: .45rem; vertical-align: .22em;
+  background: var(--zone, var(--accent));
+}
+.zone-rows .list-group.zone-head { color: var(--zone); }
+.map-key .zone-key, .map-note .zone-key { width: .8rem; margin-right: .3rem; vertical-align: .2em; }
+.map-key [class^="zone-"] { white-space: nowrap; }
 .zone-rows .school-row:hover, .zone-rows .school-row.is-hover { background: rgba(255, 255, 255, .6); }
 .zone-panel + li { border-top: 0; }
 .zone-panel + li .list-group { padding-top: 1.4rem; }
@@ -761,7 +782,7 @@ body.map-full .map-stage { flex: 1; }
   font-size: .84rem; font-weight: 700;
   color: var(--ink-faint);
 }
-.zone-rows .list-group { padding-top: .8rem; color: var(--accent-ink); }
+.zone-rows .list-group { padding-top: .8rem; }
 .zone-rows > li:first-child .list-group { padding-top: .45rem; }
 .school-rows li.is-head + li,
 .school-rows li.zone-note,
