@@ -213,6 +213,13 @@
     return [/K/i.test(m[1]) ? 0 : parseInt(m[1], 10), parseInt(m[2], 10)];
   }
 
+  // The City's files write a span as "K-8" or "K to 8". Pages show one form,
+  // held on one line. Anything else shows as published.
+  function gradesText(grades) {
+    return (grades || '').replace(
+      /^\s*(3K|PK|K|\d+)\s*(?:-|to)\s*(PK|K|\d+)\s*$/i, '$1\u00a0to\u00a0$2');
+  }
+
   // The peer file a reading is drawn against. A school that files two
   // reports has a type in each.
   function peerSlug(metric, school, peerTypes, report) {
@@ -465,7 +472,7 @@
 
   // ---- Status line -------------------------------------------------
   // The instrument reports what it is showing: how many schools, from which
-  // reporting periods, and whether any source has gone stale.
+  // reporting periods, and when it was built.
 
   function stampStatus() {
     var nodes = document.querySelectorAll('[data-status]');
@@ -476,31 +483,11 @@
         'quality reports ' + (periods.sqr || 'unknown') + ' · ' +
         'demographics ' + (periods.demographics || 'unknown') + ' · ' +
         'directories ' + (periods.directory_hs || 'unknown') + ' · ' +
-        'built ' + s.generated;
+        'built ' + fmt.date(s.generated);
       nodes.forEach(function (n) { n.textContent = text; });
-      if (s.stale_sources && s.stale_sources.length) showStaleWarning(s);
     }).catch(function () {
       nodes.forEach(function (n) { n.textContent = 'Data status unavailable.'; });
     });
-  }
-
-  // Silent staleness is a release failure, so it is shown on the page and not
-  // only recorded in a file.
-  function showStaleWarning(status) {
-    var main = document.querySelector('main .wrap');
-    if (!main) return;
-    var names = status.stale_sources.map(function (s) {
-      return s.source_id + ' (' + s.days + ' days old)';
-    }).join(', ');
-    var box = el('div', {
-      class: 'note-box caution',
-      role: 'status',
-      html: '<p><strong>Some sources have not been refreshed.</strong> ' +
-            escapeHtml(names) + '. The values shown are still the ones last ' +
-            'published, but they may no longer be current. ' +
-            '<a href="data.html#sources">See source freshness</a>.</p>'
-    });
-    main.parentNode.insertBefore(box, main.nextSibling);
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -515,6 +502,7 @@
     bandElement: bandElement, BAND_LABEL: BAND_LABEL, BAND_SHORT: BAND_SHORT,
     ABSENCE: ABSENCE, ABSENCE_DETAIL: ABSENCE_DETAIL,
     REPORT_LABEL: REPORT_LABEL, reportTypesOf: reportTypesOf, appliesTo: appliesTo,
+    gradesText: gradesText,
     isCharter: isCharter, peerSlug: peerSlug, absenceOf: absenceOf,
     load: load, fail: fail, escapeHtml: escapeHtml,
     param: param, setParam: setParam, store: store, el: el,

@@ -4,6 +4,7 @@ Every tunable path, source identifier, threshold, and display rule lives here.
 Nothing downstream should hard-code a URL, a cutoff, or a label.
 """
 
+import re
 from pathlib import Path
 
 # ---- Paths -----------------------------------------------------------------
@@ -37,7 +38,7 @@ SOURCES = {
         "agency": "NYC Public Schools",
         "title": "School Quality Reports Data",
         "dataset_id": "dnpx-dfnc",
-        "url": f"https://{SOCRATA_DOMAIN}/api/views/dnpx-dfnc/rows.csv?accessType=DOWNLOAD",
+        "url": f"https://{SOCRATA_DOMAIN}/api/v3/views/dnpx-dfnc/export.csv?accessType=DOWNLOAD",
         "page": f"https://{SOCRATA_DOMAIN}/d/dnpx-dfnc",
         "retrieval": "NYC Open Data CSV export",
         "cadence": "Annual",
@@ -1053,15 +1054,32 @@ VALIDATION = {
 }
 
 # Freshness. Measured against the newest data period inside each source, never
-# against the date the workflow ran.
-STALENESS_DAYS = {
-    "sqr": 500,            # annual release, so a year and a half is late
-    "sqr_results": 500,
-    "demographics": 500,
-    "directory_es": 500,
-    "directory_ms": 500,
-    "directory_hs": 500,
-}
+# against the date the workflow ran. A quality report or snapshot covers a
+# finished school year and is due that autumn. A directory or zone file covers
+# the school year under way.
+REPORT_SOURCES = ("sqr", "sqr_results", "demographics")
+DIRECTORY_SOURCES = ("directory_es", "directory_ms", "directory_hs")
+
+
+def due_period(source_id, now):
+    """The newest period a source should have reached, or None with no schedule."""
+    current = now.year if now.month >= 9 else now.year - 1
+    if source_id in REPORT_SOURCES:
+        return f"{current - 1}-{str(current)[-2:]}"
+    if source_id in DIRECTORY_SOURCES:
+        return f"Fall {current}"
+    if source_id.startswith("zones_"):
+        return f"{current}-{str(current + 1)[-2:]}"
+    return None
+
+
+def periods_behind(source_id, period, now):
+    """How many yearly releases a source is behind, 0 when it is up to date."""
+    due = due_period(source_id, now)
+    if not due or not period:
+        return 0
+    year = lambda text: int(re.search(r"\d{4}", text).group())
+    return max(0, year(due) - year(str(period)))
 
 
 # ---- Site output -----------------------------------------------------------

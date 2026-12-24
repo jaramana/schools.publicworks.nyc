@@ -468,7 +468,7 @@
     ]);
     main.appendChild(dbn);
     var meta = SF.el('span', { class: 'meta',
-      text: [r.boro, districtLabel(r.district), r.grades, r.type].filter(Boolean).join(' · ') });
+      text: [r.boro, districtLabel(r.district), SF.gradesText(r.grades), r.type].filter(Boolean).join(' · ') });
     if (r.status === 'former') meta.appendChild(SF.el('span', { class: 'closed', text: ' · Closed' }));
     main.appendChild(meta);
     main.addEventListener('click', function () {
@@ -939,7 +939,7 @@
       return SF.el('div', { class: 'map-popup-item' }, [
         SF.el('p', { class: 'map-popup-name', text: r.name || r.dbn }),
         SF.el('p', { class: 'map-popup-meta',
-          text: [r.dbn, districtLabel(r.district), r.grades, r.type].filter(Boolean).join(' · ') }),
+          text: [r.dbn, districtLabel(r.district), SF.gradesText(r.grades), r.type].filter(Boolean).join(' · ') }),
         actions(r, false)
       ]);
     }));

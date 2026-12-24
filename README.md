@@ -72,8 +72,8 @@ A [daily GitHub workflow](.github/workflows/refresh.yml) checks the sources and
 publishes changed data only after validation passes. The site shows source
 periods, retrieval dates and the date of the last published build. Those dates do
 not advance when a run finds no data changes; check the Actions history to confirm
-that refreshes are still running. A stopped workflow cannot update the site's
-stale-source warning.
+that refreshes are still running. The Data page's Freshness column marks a source
+whose next year is due.
 
 To build locally:
 
@@ -83,7 +83,7 @@ python -m venv .venv
 .venv/bin/python run.py
 ```
 
-The first run downloads about 245 MB and takes about five minutes; later runs
+The first run downloads about 285 MB and takes about five minutes; later runs
 use the caches in `data-raw/`. `requirements.txt` pins the library versions the
 daily workflow uses, so a local build writes the same files. Source URLs,
 thresholds and display rules are set in `pipeline/00_config.py`. To preview the

@@ -117,6 +117,7 @@ def read_sqr():
     frame = pd.read_csv(
         cfg.RAW / cfg.SOURCES["sqr"]["cache"],
         dtype={"School Year": str, "Report Year": str},
+        thousands=",",      # the export writes 1135 as "1,135"
         low_memory=False,
     )
     # Rename by name. Selecting columns by position is how the personal
@@ -136,6 +137,10 @@ def read_sqr():
         "Comparison Group Average": "comparison",
         "Metric Score": "source_score",
     })
+    for column in ("n", "value", "comparison", "source_score"):
+        if not pd.api.types.is_numeric_dtype(frame[column]):
+            raise RuntimeError(
+                f"sqr: the {column} column holds text. The export's number format changed.")
     frame["dbn"] = frame["dbn"].astype(str).str.strip().str.upper()
     frame = frame[frame["dbn"].str.match(DBN_RE)].copy()
     frame["school_year"] = frame["school_year_start"].map(school_year_label)

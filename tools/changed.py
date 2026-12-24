@@ -8,8 +8,8 @@ the code did.
 Some fields move on every run: each source's retrieval date, the geocoder's
 period, which is the build date, the build date in status.json, and the
 timestamps inside the zip and the workbook. They are set aside before
-comparing, and publish along with any real change. A stale-source warning
-that appears or clears is a real change.
+comparing, and publish along with any real change. A source that becomes late,
+or catches up, is a real change.
 
     python tools/changed.py                     staged files against HEAD
     python tools/changed.py --base A --head B   one commit against another
@@ -102,7 +102,8 @@ def steady_workbook(data):
 def steady(path, data):
     """What counts as the content of a published file."""
     if path == "docs/data/status.json":
-        return sorted(s["source_id"] for s in json.loads(data).get("stale_sources") or [])
+        return sorted((s["source_id"], s["due"])
+                      for s in json.loads(data).get("late_sources") or [])
     if path == "docs/data/sources.json":
         return steady_sources(json.loads(data))
     if path.endswith(".zip"):

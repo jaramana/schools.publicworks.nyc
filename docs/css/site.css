@@ -1590,6 +1590,13 @@ abbr[title] { text-decoration: underline dotted; cursor: help; }
 }
 .head-remove:hover { color: var(--warn); background: var(--warn-soft); }
 
+/* On a phone the button takes the top corner, so a long word in the name keeps
+   the full column width. */
+@media (max-width: 40rem) {
+  .spec-sheet .school-head:not(.is-empty) { position: relative; padding-top: 2rem; }
+  .head-remove { position: absolute; top: .3rem; right: .3rem; margin: 0; }
+}
+
 /* An open slot: a dashed button in the head and hollow cells below. */
 .spec-sheet .school-head.is-empty { vertical-align: middle; }
 .slot-add {

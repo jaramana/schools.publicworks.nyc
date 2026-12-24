@@ -40,8 +40,8 @@
   function renderSources(sources, status) {
     var host = document.getElementById('source-table');
     host.innerHTML = '';
-    var stale = {};
-    (status.stale_sources || []).forEach(function (s) { stale[s.source_id] = s; });
+    var late = {};
+    (status.late_sources || []).forEach(function (s) { late[s.source_id] = s; });
 
     var rows = sources.map(function (s) {
       return {
@@ -51,8 +51,7 @@
         rows: SF.isBlank(s.rows) ? null : Number(s.rows),
         schools: SF.isBlank(s.schools) ? null : Number(s.schools),
         retrieved: s.retrieved,
-        state: stale[s.source_id] ? 'Overdue by ' +
-               (stale[s.source_id].days - stale[s.source_id].limit) + ' days' : 'Current',
+        state: late[s.source_id] ? 'Late, ' + late[s.source_id].due + ' due' : 'Current',
         limitations: s.limitations,
         url: s.url
       };

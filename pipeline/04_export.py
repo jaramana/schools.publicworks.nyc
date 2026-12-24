@@ -527,7 +527,7 @@ def build_sources_json(sources, staging):
 
 
 def build_status_json(tables, sources_payload, staging, validation):
-    """What the site says about itself: periods, counts, and staleness."""
+    """What the site says about itself: periods, counts, and late sources."""
     observations = tables["observations"]
     now = datetime.now(timezone.utc)
 
@@ -539,18 +539,12 @@ def build_status_json(tables, sources_payload, staging, validation):
     for level in cfg.ZONE_LEVELS:
         periods[f"zones_{level}"] = cfg.ZONE_YEAR
 
-    stale = []
+    late = []
     for source in sources_payload:
-        retrieved = source.get("retrieved")
-        if not retrieved:
-            continue
-        try:
-            age = (now.date() - datetime.strptime(retrieved, "%Y-%m-%d").date()).days
-        except ValueError:
-            continue
-        limit = cfg.STALENESS_DAYS.get(source["source_id"])
-        if limit and age > limit:
-            stale.append({"source_id": source["source_id"], "days": age, "limit": limit})
+        source_id, period = source["source_id"], source.get("latest_period")
+        if cfg.periods_behind(source_id, period, now):
+            late.append({"source_id": source_id, "latest": period,
+                         "due": cfg.due_period(source_id, now)})
 
     payload = {
         "generated": now.strftime("%Y-%m-%d"),
@@ -565,7 +559,7 @@ def build_status_json(tables, sources_payload, staging, validation):
             "programs": int(len(tables["programs"])),
         },
         "metric_ids": sorted(tables["metrics"]["metric_id"]),
-        "stale_sources": stale,
+        "late_sources": late,
         # Display constants the browser needs but should not hard-code, so a
         # change in 00_config.py reaches the page without a code edit.
         "display": {
@@ -592,7 +586,7 @@ def build_status_json(tables, sources_payload, staging, validation):
     write_json(staging / "status.json", payload)
     log(f"status: {payload['counts']['schools']:,} schools, "
         f"{payload['counts']['observations']:,} observations, "
-        f"{len(stale)} stale sources")
+        f"{len(late)} late sources")
     return payload
 
 

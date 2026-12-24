@@ -260,7 +260,6 @@ def check_scripts(failures):
         ("js/table.js", "'region'", "the scrolling table region is announced"),
         ("js/table.js", "scope", "table headers declare their scope"),
         ("js/table.js", "Not published", "an empty cell says so rather than reading as zero"),
-        ("js/site.js", "role: 'status'", "the stale-source warning is announced"),
         ("browse.html", 'id="school-count" role="status"', "the filtered school count is announced"),
         ("index.html", 'data-status', "the landing page reports what the data covers"),
     ]

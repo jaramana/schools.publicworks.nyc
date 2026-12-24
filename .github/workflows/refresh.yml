@@ -1,8 +1,8 @@
 name: Refresh data
 
 # Daily, plus a button in the Actions tab. GitHub disables a scheduled workflow
-# after sixty days without repository activity, so the manual trigger is not a
-# convenience: it is the recovery path when the schedule has been switched off.
+# after sixty days without repository activity. Enable it again there, then use
+# the button to run a refresh at once.
 on:
   schedule:
     - cron: "20 9 * * *"      # 09:20 UTC, after the New York overnight
@@ -25,9 +25,9 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -38,7 +38,7 @@ jobs:
       # address that has not moved, so the cache is worth carrying between runs.
       # It is keyed by month so it is rebuilt occasionally rather than forever.
       - name: Restore the geocode cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data-raw/geocode.json
           key: geocode-${{ github.run_id }}
@@ -51,7 +51,7 @@ jobs:
       # source changes shape, this file says which check caught it.
       - name: Keep the validation report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: validation
           path: |

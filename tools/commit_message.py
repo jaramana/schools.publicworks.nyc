@@ -25,10 +25,10 @@ def main():
         f"Periods: {periods}.",
     ]
 
-    stale = status.get("stale_sources") or []
-    if stale:
-        names = ", ".join(f"{s['source_id']} ({s['days']} days)" for s in stale)
-        lines += ["", f"Stale sources at build time: {names}."]
+    late = status.get("late_sources") or []
+    if late:
+        names = ", ".join(f"{s['source_id']} ({s['due']} due)" for s in late)
+        lines += ["", f"Late sources at build time: {names}."]
 
     print("\n".join(lines))
 

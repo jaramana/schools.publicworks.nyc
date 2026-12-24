@@ -298,26 +298,19 @@ def check_freshness(tables, report):
         periods[source_id] = str(subset["school_year"].max())
     report.fact("latest_periods", periods)
 
-    # The school year label is "2024-25", and a year's report is published in
-    # the autumn after it ends. Before September the newest report that can
-    # exist covers the year that ended fifteen months ago.
     now = datetime.now(timezone.utc)
-    expected = now.year - 1 if now.month >= 9 else now.year - 2
     for source_id in ("sqr", "sqr_results"):
         newest = periods.get(source_id)
-        if not newest:
-            continue
-        behind = expected - int(str(newest)[:4])
+        behind = cfg.periods_behind(source_id, newest, now)
+        due = cfg.due_period(source_id, now)
         if behind >= 2:
             report.fail(f"freshness.{source_id}",
                         f"the newest {source_id} period is {newest}, "
-                        f"{behind} releases behind the expected {expected}-"
-                        f"{str(expected + 1)[-2:]}")
+                        f"{behind} releases behind the expected {due}")
         elif behind == 1:
             report.warn(f"freshness.{source_id}",
                         f"the newest {source_id} period is {newest}, "
-                        f"one release behind the expected {expected}-"
-                        f"{str(expected + 1)[-2:]}")
+                        f"one release behind the expected {due}")
 
 
 def check_against_published(tables, report):

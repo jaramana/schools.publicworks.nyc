@@ -210,7 +210,7 @@
 
     var rest = [
       school.boro, districtLabel(school.district),
-      school.grades ? 'Grades ' + school.grades : null
+      school.grades ? 'Grades ' + SF.gradesText(school.grades) : null
     ].filter(Boolean).join(' · ');
     // The DBN carries its expansion, since it is the first piece of jargon
     // anyone meets here and it is never explained on the page otherwise.
@@ -254,7 +254,7 @@
       host.appendChild(fact('Students', SF.fmt.count(school.enrollment),
         { note: school.enrollment_year || null }));
     }
-    if (school.grades) host.appendChild(fact('Grades', school.grades));
+    if (school.grades) host.appendChild(fact('Grades', SF.gradesText(school.grades)));
     if (school.address) {
       host.appendChild(fact('Address', tidyAddress(school.address), {
         href: 'https://www.openstreetmap.org/search?query=' +

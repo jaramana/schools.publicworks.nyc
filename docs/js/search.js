@@ -163,7 +163,7 @@
         li.id = listId + '-opt-' + i;
         var button = document.createElement('button');
         button.type = 'button';
-        var where = [row.boro, row.grades].filter(Boolean).join(' · ');
+        var where = [row.boro, SF.gradesText(row.grades)].filter(Boolean).join(' · ');
         button.innerHTML =
           '<span class="r-name">' + SF.escapeHtml(row.name || row.dbn) +
             (row.status === 'former' ? ' <span class="muted">(closed)</span>' : '') +

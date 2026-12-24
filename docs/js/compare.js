@@ -324,7 +324,7 @@
   var IDENTITY = [
     { label: 'Borough', get: function (s) { return s.boro; } },
     { label: 'District', get: function (s) { return s.district_label || s.district; } },
-    { label: 'Grades', get: function (s) { return s.grades; } },
+    { label: 'Grades', get: function (s) { return SF.gradesText(s.grades); } },
     { label: 'Students', sub: function (s) { return s.enrollment_year; },
       get: function (s) {
         return SF.isBlank(s.enrollment) ? null : SF.fmt.count(s.enrollment);
@@ -897,7 +897,7 @@
       // Value, period and the City's score each get their own column, so the
       // file is analyzable rather than a screenshot of the page.
       var label = rows[id].label;
-      header.push(label, label + ' — school year', label + ' — NYC score out of 5');
+      header.push(label, label + ' (school year)', label + ' (NYC score out of 5)');
     });
 
     var lines = [header.map(csvCell).join(',')];
