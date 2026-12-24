@@ -160,16 +160,49 @@ def read_demographics():
     return frame
 
 
+def check_directory_columns(key, frame):
+    """Stop when a workbook's columns no longer match the field maps.
+
+    A renamed column or an extra program slot would otherwise drop data
+    without an error.
+    """
+    spec = cfg.DIRECTORY_PROGRAMS[key]
+    needed = set(cfg.DIRECTORY_IDENTITY[key].values())
+    needed |= {spec["code"].format(i=i) for i in range(1, spec["count"] + 1)}
+    missing = sorted(needed - set(frame.columns))
+    if missing:
+        raise RuntimeError(f"{key}: the workbook has no column {missing}. "
+                           "Check DIRECTORY_IDENTITY and DIRECTORY_PROGRAMS.")
+    extra = spec["code"].format(i=spec["count"] + 1)
+    if extra in frame.columns:
+        raise RuntimeError(f"{key}: the workbook has more than {spec['count']} program "
+                           f"slots ({extra}). Raise the count in DIRECTORY_PROGRAMS.")
+
+
 def read_directory(key):
     source = cfg.SOURCES[key]
     frame = pd.read_excel(cfg.RAW / source["cache"], sheet_name=source["sheet"], dtype=str)
     frame.columns = [str(c).strip() for c in frame.columns]
+    check_directory_columns(key, frame)
     dbn_col = source["dbn_column"]
     frame["dbn"] = frame[dbn_col].astype(str).str.strip().str.upper()
     kept = frame[frame["dbn"].str.match(DBN_RE)].copy()
     log(f"  {key}: {len(frame):,} rows in, {len(kept):,} with a school DBN, "
         f"{kept['dbn'].nunique():,} schools")
     return kept
+
+
+def clock_text(value):
+    """Write a spreadsheet time such as 14:20:00 as 2:20 PM.
+
+    Other spellings, such as 02:20pm or Varies, stay as published.
+    """
+    text = clean_text(value)
+    match = re.fullmatch(r"(\d{2}):(\d{2}):\d{2}", text or "")
+    if not match:
+        return text
+    hour = int(match.group(1))
+    return f"{hour % 12 or 12}:{match.group(2)} {'AM' if hour < 12 else 'PM'}"
 
 
 def directory_identity(key, frame):
@@ -184,9 +217,10 @@ def directory_identity(key, frame):
     for canonical, column in fields.items():
         if column not in frame.columns:
             continue
-        series = frame[column].map(clean_text)
+        series = frame[column].map(
+            clock_text if canonical in ("start_time", "end_time") else clean_text)
         out[canonical] = series.groupby(frame["dbn"]).apply(
-            lambda s: next((v for v in s if v is not None), None))
+            lambda s: next((v for v in s if pd.notna(v)), None))
     result = pd.DataFrame(out)
     result.index.name = "dbn"
     result["directory_source"] = key
@@ -196,6 +230,32 @@ def directory_identity(key, frame):
 # The elementary directory writes the DBN into the school name, as in
 # "P.S. 20 Anna Silver (01M020)". Strip it: the DBN is shown as its own field.
 NAME_DBN_SUFFIX = re.compile(r"\s*\(\d{2}[MXKQR]\d{3}\)\s*$")
+
+
+def grade_set(text):
+    """The grades from K up in a span such as "6 to 8", "K-2,6-8" or "6,9"."""
+    found = set()
+    for low, high in re.findall(r"(3K|PK|K|\d+)(?:\s*(?:-|to|&)\s*(PK|K|\d+))?", text or ""):
+        low, high = [0 if "K" in g else int(g) for g in (low, high or low)]
+        found |= set(range(low, high + 1))
+    return found
+
+
+def joined_grades(chosen, published):
+    """The chosen directory's grades, or all of them when it leaves some out.
+
+    A middle school adding grade 9 is "6 to 8" in one file and "9" in another.
+    """
+    grades = [grade_set(p) for p in published if isinstance(p, str)]
+    every = sorted(set().union(*grades))
+    if not isinstance(chosen, str) or set(every) <= grade_set(chosen):
+        return chosen
+    whole = next((p for p in published if isinstance(p, str) and grade_set(p) == set(every)), None)
+    if whole:
+        return whole
+    if every != list(range(every[0], every[-1] + 1)):
+        return chosen
+    return f"{every[0] or 'K'} to {every[-1]}"
 
 
 def build_schools(sqr, demo, directories):
@@ -256,6 +316,10 @@ def build_schools(sqr, demo, directories):
                   "directory_url", "phone", "overview", "start_time", "end_time",
                   "languages", "subway", "bus", "shared_building", "neighborhood"):
         schools[f"dir_{field}"] = schools.apply(lambda r: coalesce(r, field), axis=1)
+
+    schools["dir_grades"] = schools.apply(
+        lambda r: joined_grades(r["dir_grades"],
+                                [r[f"dir_{p}_grades"] for p in ("hs", "ms", "es")]), axis=1)
 
     # Name: prefer the directory spelling, which is the one families see, then
     # the demographic snapshot, then the quality reports.
@@ -473,6 +537,9 @@ def add_coordinates(schools, directories):
     # The school point file wins over the high school directory. Both are
     # published by the Department of Education; the point file covers every level.
     published = {**coordinates_from_hs(directories), **coordinates_from_points()}
+    points_file = cfg.RAW / (cfg.SOURCES["school_points"]["cache"] + ".name")
+    for dbn in cfg.MOVED_SINCE_POINTS.get(points_file.read_text().strip(), ()):
+        published.pop(dbn, None)
     cache = load_geocode_cache()
 
     # Only schools without a published coordinate need the geocoder.
@@ -1367,8 +1434,8 @@ def build_sources(observations, schools, programs, fetch_manifest, zones):
             subset = programs[programs["source_id"] == key]
             record["rows"] = int(len(subset))
             record["schools"] = int(subset["dbn"].nunique()) if len(subset) else 0
-            record["latest_period"] = "Fall 2025"
-            record["earliest_period"] = "Fall 2025"
+            record["latest_period"] = cfg.DIRECTORY_SEASON
+            record["earliest_period"] = cfg.DIRECTORY_SEASON
         elif key == "school_points":
             record["rows"] = int(schools["coordinate_source"].eq("points").sum())
             record["schools"] = record["rows"]

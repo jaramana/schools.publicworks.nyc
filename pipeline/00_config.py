@@ -32,6 +32,11 @@ for _d in (RAW, BUILD, STAGING):
 SOCRATA_DOMAIN = "data.cityofnewyork.us"
 INFOHUB_DOCS = "https://infohub.nyced.org/docs/default-source/default-document-library"
 
+# The admissions season of the three directory workbooks. Their titles, links,
+# cache names and published period all follow it. README.md names it too.
+DIRECTORY_SEASON = "Fall 2026"
+_SEASON_SLUG = DIRECTORY_SEASON.lower().replace(" ", "-")
+
 SOURCES = {
     "sqr": {
         "source_id": "sqr",
@@ -116,24 +121,24 @@ SOURCES = {
             "absent value there means not reported rather than none."
         ),
     },
-    # Directory files. The InfoHub file names carry a content hash that changes
-    # whenever the office republishes, so these need checking each admissions
-    # season. `01_fetch.py` reports a clear error rather than a silent 404.
+    # Directory files. The InfoHub file names change from season to season, so
+    # check these links against the page when DIRECTORY_SEASON changes.
+    # `01_fetch.py` reports a clear error rather than a silent 404.
     "directory_es": {
         "source_id": "directory_es",
         "agency": "NYC Public Schools, Office of Student Enrollment",
-        "title": "Elementary School Directory Data, Fall 2025",
-        "dataset_id": "fall-2025-es-directory-data",
-        "url": f"{INFOHUB_DOCS}/ose/fall-2025---es-directory-dataa1d9858e-15ab-4626-ab0d-928d94c0d722.xlsx",
+        "title": f"Elementary School Directory Data, {DIRECTORY_SEASON}",
+        "dataset_id": f"{_SEASON_SLUG}-es-directory-data",
+        "url": f"{INFOHUB_DOCS}/ose/{_SEASON_SLUG}---es-directory-data-wgo.xlsx",
         "page": "https://infohub.nyced.org/reports/admissions-and-enrollment/directory-data",
         "retrieval": "InfoHub Excel workbook",
         "cadence": "Annual, before each admissions season",
         "grain": "One row per school and entry point. Includes early childhood centers.",
-        "cache": "directory_es.xlsx",
-        "sheet": "Sheet1",
+        "cache": f"directory_es_{_SEASON_SLUG}.xlsx",
+        "sheet": "Data",
         "dbn_column": "schooldbn",
         "min_rows": 3_000,
-        "programs": 7,
+        "programs": 4,
         "limitations": (
             "Includes 3-K and Pre-K early childhood centers whose location codes are not "
             "school DBNs. A school can appear more than once, once per entry point."
@@ -142,37 +147,37 @@ SOURCES = {
     "directory_ms": {
         "source_id": "directory_ms",
         "agency": "NYC Public Schools, Office of Student Enrollment",
-        "title": "Middle School Directory Data, Fall 2025",
-        "dataset_id": "fall-2025-middle-school-data",
-        "url": f"{INFOHUB_DOCS}/ose/fall-2025-middle-school-data.xlsx",
+        "title": f"Middle School Directory Data, {DIRECTORY_SEASON}",
+        "dataset_id": f"{_SEASON_SLUG}-ms-directory-data",
+        "url": f"{INFOHUB_DOCS}/ose/{_SEASON_SLUG}---ms-directory-data-wgo.xlsx",
         "page": "https://infohub.nyced.org/reports/admissions-and-enrollment/directory-data",
         "retrieval": "InfoHub Excel workbook",
         "cadence": "Annual, before each admissions season",
         "grain": "One row per school.",
-        "cache": "directory_ms.xlsx",
+        "cache": f"directory_ms_{_SEASON_SLUG}.xlsx",
         "sheet": "Data",
         "dbn_column": "schooldbn",
         "min_rows": 400,
-        "programs": 14,
-        "limitations": "Covers schools admitting for grade 6 in the Fall 2025 season only.",
+        "programs": 15,
+        "limitations": f"Covers schools admitting for grade 6 in the {DIRECTORY_SEASON} season only.",
     },
     "directory_hs": {
         "source_id": "directory_hs",
         "agency": "NYC Public Schools, Office of Student Enrollment",
-        "title": "High School Directory Data, Fall 2025",
-        "dataset_id": "fall-2025-hs-directory-data",
-        "url": f"{INFOHUB_DOCS}/ose/fall-2025---hs-directory-datab85f64a0-05b9-439a-8e29-052ce60a5d86.xlsx",
+        "title": f"High School Directory Data, {DIRECTORY_SEASON}",
+        "dataset_id": f"{_SEASON_SLUG}-hs-directory-data",
+        "url": f"{INFOHUB_DOCS}/ose/{_SEASON_SLUG}---hs-directory-data-wgo.xlsx",
         "page": "https://infohub.nyced.org/reports/admissions-and-enrollment/directory-data",
         "retrieval": "InfoHub Excel workbook",
         "cadence": "Annual, before each admissions season",
         "grain": "One row per school.",
-        "cache": "directory_hs.xlsx",
+        "cache": f"directory_hs_{_SEASON_SLUG}.xlsx",
         "sheet": "Data",
         "dbn_column": "dbn",
         "min_rows": 400,
         "programs": 11,
         "limitations": (
-            "Covers schools admitting for grade 9 in the Fall 2025 season only. A full "
+            f"Covers schools admitting for grade 9 in the {DIRECTORY_SEASON} season only. A full "
             "stop in a numeric field is the file's own marker for no value."
         ),
     },
@@ -221,6 +226,15 @@ SOURCES = {
 #   points    the Department of Education's school point file
 #   source    the high school directory, which embeds a coordinate in the address
 #   geocoded  matched from the address by GeoSearch
+#
+# Schools that moved after a point file's snapshot, keyed by the file's name.
+# Both published coordinates are at the old site, so these use the address.
+# A newer point file ends the list.
+MOVED_SINCE_POINTS = {
+    "SchoolPoints_APS_2024_08_28.zip": {
+        "03M862", "05M514", "08X636", "16K628", "30Q417", "31R085",
+    },
+}
 HS_LOCATION_COORDS = r"\(\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*\)"
 
 # A point outside this box is a data error and is dropped. West, south, east, north.
@@ -313,7 +327,7 @@ ZONE_CHANGES = {
 
 # Zoned schools the site lists as closed, keyed by zone year, with the reason.
 # Validation fails on a closed zoned school missing from here.
-_UNEXPLAINED = ("Not in the 2025-26 snapshot or the Fall 2025 directories, and no approved "
+_UNEXPLAINED = ("Not in the 2025-26 snapshot or the Fall 2026 directories, and no approved "
                 "rezoning names it. Find a School blocked automated checks on 29 October 2026.")
 ZONE_FORMER = {
     "2024-25": {
@@ -321,9 +335,9 @@ ZONE_FORMER = {
                   "zone part of one shared by five schools.",
         "16K025": "Closed. The District 16 rezoning for 2025-26 divided its zone among four "
                   "schools.",
-        "10X382": "Closed. It shared its zone with 10X386, whose Fall 2025 programs still "
+        "10X382": "Closed. It shared its zone with 10X386, whose Fall 2026 programs still "
                   "give zone priority.",
-        "11X287": "Closed. It shared its zone with 11X370, whose Fall 2025 programs still "
+        "11X287": "Closed. It shared its zone with 11X370, whose Fall 2026 programs still "
                   "give middle school zone priority.",
         "19K364": _UNEXPLAINED,
     },
@@ -955,7 +969,7 @@ DIRECTORY_IDENTITY = {
 # templates use {i} for the program number and {k} for the priority rank.
 DIRECTORY_PROGRAMS = {
     "directory_es": {
-        "count": 7, "priorities": 14, "audience": ["ge"],
+        "count": 4, "priorities": 14, "audience": ["ge"],
         "code": "code_prog{i}", "name": "name_prog{i}",
         "method": "admissionsmethod_prog{i}", "eligibility": None,
         "description": None, "priority": "priority{k}_prog{i}",
@@ -965,7 +979,7 @@ DIRECTORY_PROGRAMS = {
         "filled": {"ge": "gefilled_prog{i}"},
     },
     "directory_ms": {
-        "count": 14, "priorities": 6, "audience": ["ge", "swd"],
+        "count": 15, "priorities": 6, "audience": ["ge", "swd"],
         "code": "code_prog{i}", "name": "name_prog{i}",
         "method": "admissionsmethod_prog{i}", "eligibility": "eligibility_prog{i}",
         "description": None, "priority": "priority{k}_prog{i}",

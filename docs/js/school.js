@@ -2355,8 +2355,8 @@
       class: 'panel-note',
       text: 'Admissions are set per program, not per school, so one school can ' +
             'run an open program and a screened one side by side. Seats and ' +
-            'applicants describe the ' + (state.periods.directory_es || 'current') +
-            ' admissions season only. A numbered list is the order applicants were ranked in.'
+            'applicants come from the ' + (state.periods.directory_es || 'current') +
+            ' directories. A numbered list is the order applicants were ranked in.'
     }));
 
     // The zone sits above the programs that admit by it.

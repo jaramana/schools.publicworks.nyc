@@ -13,7 +13,7 @@ period for each figure and definitions in the measure details.
 | [School Quality Reports](https://data.cityofnewyork.us/d/dnpx-dfnc), `dnpx-dfnc` | Attendance, performance and other reported measures | Through 2024–25 |
 | [School Quality Report results](https://infohub.nyced.org/reports/students-and-schools/school-quality/school-quality-reports-and-resources) | The City's ratings, Impact and Performance scores, survey results, staff, IEP services, nearby-student comparison and advanced courses | 2023–24 and 2024–25 |
 | [Demographic Snapshot](https://infohub.nyced.org/reports/school-quality/information-and-data-overview) | Enrollment and demographics | Through 2025–26 |
-| [NYC Public Schools directory data](https://infohub.nyced.org/reports/admissions-and-enrollment/directory-data) | Addresses, grades, programs and admissions information | Fall 2025 |
+| [NYC Public Schools directory data](https://infohub.nyced.org/reports/admissions-and-enrollment/directory-data) | Addresses, grades, programs and admissions information | Fall 2026 |
 | [School Point Locations](https://data.cityofnewyork.us/d/jfju-ynrr), `jfju-ynrr` | School coordinates | August 2024 snapshot |
 | [GeoSearch](https://geosearch.planninglabs.nyc/) | Coordinates for schools missing from the point file, and the address search | Address lookup |
 | School Zones 2024–2025: [elementary](https://data.cityofnewyork.us/d/cmjf-yawu), `cmjf-yawu`; [middle](https://data.cityofnewyork.us/d/t26j-jbq7), `t26j-jbq7`; [high](https://data.cityofnewyork.us/d/ruu9-egea), `ruu9-egea` | Zoned schools for an address, and each school's zone | 2024–25 |
@@ -53,7 +53,8 @@ The current periods are in `docs/data/status.json`.
 - Open or former status is inferred from recent source appearances. No source
   publishes it.
 - Coordinates come from the school point file first, then the high school
-  directory, then the geocoder. The map draws every school alike.
+  directory, then the geocoder. Six schools that moved after the August 2024
+  point file use the geocoder. The map draws every school alike.
 - Zones are the City's 2024–25 lines, the newest on NYC Open Data. The
   2025–26 rezonings are marked where they change a zone. An address goes only
   to GeoSearch, the browser finds its zone, and a link carries zone numbers,

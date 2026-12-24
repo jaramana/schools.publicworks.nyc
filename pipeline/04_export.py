@@ -535,7 +535,7 @@ def build_status_json(tables, sources_payload, staging, validation):
     for source_id, subset in observations.groupby("source_id"):
         periods[source_id] = str(subset["school_year"].max())
     for key in ("directory_es", "directory_ms", "directory_hs"):
-        periods[key] = "Fall 2025"
+        periods[key] = cfg.DIRECTORY_SEASON
     for level in cfg.ZONE_LEVELS:
         periods[f"zones_{level}"] = cfg.ZONE_YEAR
 
@@ -607,7 +607,7 @@ def data_dictionary(tables):
         ("status", "open when the school is in the newest snapshot or a current directory, otherwise former.", "text", "All schools"),
         ("enrollment", "Total students in the most recent demographic snapshot.", "count", "Schools in the snapshot"),
         ("address", "Street address from the current directory.", "text", "Schools in a directory"),
-        ("latitude", "Latitude. From the Department of Education's school point file where it has the school, otherwise from the high school directory or matched from the address.", "degrees", "Schools with a coordinate"),
+        ("latitude", "Latitude. From the Department of Education's school point file where it has the school, otherwise from the high school directory or matched from the address. A school that moved after the point file is matched from its address.", "degrees", "Schools with a coordinate"),
         ("longitude", "Longitude. Same provenance as latitude.", "degrees", "Schools with a coordinate"),
         ("coordinate_source", "points when the coordinate comes from the Department of Education's school point file, source when it comes from the high school directory, geocoded when this project matched it from the address.", "text", "Schools with a coordinate"),
     ]
